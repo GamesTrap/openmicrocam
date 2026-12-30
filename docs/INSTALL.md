@@ -156,13 +156,14 @@ gadget at the frame rates of the camera's two stock modes (4K at 30, 1080p at 60
 and the kernel tree of [Build OpenMicroCam](#build-openmicrocam), then build the card again and run it as before.
 
 ```sh
+tools/mk-linklibs.sh                                   # takes the libraries from the NAND dump; checks their SDK revision
 cargo zigbuild --release --target armv7-unknown-linux-gnueabihf.2.30
 for m in microcam-sys microcam-canvas imx415; do sh kmods/build-ko.sh kmods/$m; done
 kmods/g_webcam/build.sh --xhu4003
 tools/install/xhu4003.py
 ```
 
-Not yet run on a camera. The camera starts the vendor app instead, and the network stays, when `microcamd` fails three
+Built for one XHU4003 and checked against its libraries and modules; not yet run on it. The camera starts the vendor app instead, and the network stays, when `microcamd` fails three
 times in a row; a file `MICROCAM-STOCK` on a card does that for one boot.
 
 A card in the camera at boot puts its USB port in disk mode (the camera then shows the card as a USB disk, with no network),
