@@ -1,0 +1,14 @@
+imx415 — the IMX415 sensor driver of the YIZHAN XHU4003 camera (SigmaStar SSC8836 / Mercury6), in place of its stock
+imx415_MIPI.ko
+
+Licence: MIT No Attribution (../../LICENSE) or, at your choice, the GNU General Public License version 2 (../COPYING).
+
+Ours (OpenMicroCam): imx415.c, modes.py and Kbuild, written for this project on the structure of ../gc8613 from the
+stock module's behaviour (docs/firmware/components/sensor-imx415.md) and mhal's sensor-driver interface (../mhal_sensor.h).
+
+The register values in tables/ are facts about the sensor, in our own form, each file with its origin:
+- tables/stock.txt: as the camera's stock sensor driver programs the sensor, read from that module of the camera's flash;
+  no text of its maker is carried.
+- tables/public.txt: the 1485 Mbit/s lane-rate settings from two public Linux drivers for this sensor (the kernel's and
+  Rockchip's, both GPL-2.0); the values only, none of those files' text.
+modes.py builds every mode's table from these and our changes to them; its output, modes.h, is made at build time.

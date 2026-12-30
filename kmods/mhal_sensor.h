@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MIT-0 OR GPL-2.0 */
 /*
- * The sensor-driver interface of the YIZHAN 4K camera's mhal.ko (SigmaStar SSC8836 / Mercury6; DrvSensorHandleVer 2.2,
+ * The sensor-driver interface of the YIZHAN 4K camera's mhal.ko (shared by the sensor drivers of kmods/) (SigmaStar SSC8836 / Mercury6; DrvSensorHandleVer 2.2,
  * DrvSensorIFVer 2.1, DrvSensorI2CVer 1.1), as far as this driver uses it: docs/firmware/components/mhal-csi-snr.md §2.
  *
  * What is the interface: the ten imported functions' names and signatures, the handle's size, the offsets, sizes and
@@ -39,7 +39,7 @@ struct snr_i2c {
 /* ---- the sensor pads: power, clocks, the CSI receiver ---- */
 enum { MIPI_BUS = 1 };
 enum { CSI_CLK_OFF = -1, CSI_CLK_216M = 4 };
-enum { MCLK_24M = 10 };
+enum { MCLK_27M = 0, MCLK_24M = 10 };		/* the values the stock GC8613 (10) and IMX415 (0) drivers hand to mclk() */
 
 struct snr_if {
 	struct snr_version version;

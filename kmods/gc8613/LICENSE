@@ -3,7 +3,7 @@ gc8613_MIPI.ko
 
 Licence: MIT No Attribution (../../LICENSE) or, at your choice, the GNU General Public License version 2 (../COPYING).
 
-Ours (OpenMicroCam): gc8613.c, mhal_sensor.h, modes.py and Kbuild, written for this project from the sensor's datasheet
+Ours (OpenMicroCam): gc8613.c, modes.py and Kbuild (and ../mhal_sensor.h, shared with the other sensor drivers), written for this project from the sensor's datasheet
 and register semantics and mhal's sensor-driver interface (docs/firmware/components/mhal-csi-snr.md and
 sensor-gc8613.md). The gain and the mirror / flip register procedures are the sensor maker's, as the public drivers for
 this sensor write them.

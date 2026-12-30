@@ -1,0 +1,24 @@
+# IMX415 register values for the 1485 Mbit/s lane rate with a 27 MHz input clock: facts about the sensor, in our own form,
+# none of the text of the files they come from.
+# - the clock registers (0x3033 SYS_MODE, 0x3118 INCKSEL3, 0x400c INCKSEL6, 0x4074 INCKSEL7; the others of the row equal the
+#   stock 891 Mbit/s setting's): the "1485 Mbit/s, INCK 27 MHz" row of the clock-parameter table in drivers/media/i2c/imx415.c
+#   of the Linux kernel (Copyright (C) 2023 WolfVision GmbH, GPL-2.0).
+# - the MIPI timing registers 0x4018..0x4028: the 1485 Mbit/s setting of drivers/media/i2c/imx415.c of Rockchip's Linux
+#   kernel (Copyright (C) 2020 Rockchip Electronics Co., Ltd., GPL-2.0); the timing depends on the lane rate only.
+# Format: `[section]`, then one register and value in hex a line; a register's value replaces its write in the stock table.
+
+[lane-1485]
+3033 08
+3118 a5
+400c 01
+4074 00
+4018 a7
+401a 57
+401c 5f
+401e 97
+401f 01
+4020 5f
+4022 af
+4024 5f
+4026 9f
+4028 4f

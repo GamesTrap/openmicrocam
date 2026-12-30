@@ -48,6 +48,7 @@ of the camera's own firmware, public sources and readings on the running camera;
 | [`kernel-drivers.md`](components/kernel-drivers.md) | the BSP peripheral drivers of the vendor kernel and `kdrv_sdmmc.ko` |
 | [`usb-gadget.md`](components/usb-gadget.md) | the USB device port: `udc-msb250x.ko`, `usb_f_uvc.ko`, `g_webcam.ko` |
 | [`sensor-gc8613.md`](components/sensor-gc8613.md) | the vendor GC8613 sensor driver `gc8613_MIPI.ko` |
+| [`sensor-imx415.md`](components/sensor-imx415.md) | the sensor driver `imx415_MIPI.ko` of the Yizhan XHU4003, a camera with another firmware ([`../HARDWARE.md`](../HARDWARE.md)) |
 
 ## MI layer: kernel modules and their user libraries
 

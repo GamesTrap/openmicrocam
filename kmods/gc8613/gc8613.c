@@ -2,7 +2,7 @@
 /*
  * GC8613 sensor driver of the YIZHAN 4K camera (SigmaStar SSC8836 / Mercury6), in place of the camera's stock
  * gc8613_MIPI.ko (docs/firmware/components/sensor-gc8613.md): the sensor modes microcamd runs (modes.py), the AE's
- * shutter, gain and frame rate, the orientation, behind mhal's sensor-driver interface (mhal_sensor.h).
+ * shutter, gain and frame rate, the orientation, behind mhal's sensor-driver interface (../mhal_sensor.h).
  *
  * The sensor, GalaxyCore GC8613: I2C at 0x20 with 16-bit register addresses, MIPI CSI-2 RAW10, 24 MHz MCLK.
  * - Frame length (VTS, 0x0340/0x0341) and exposure (0x0202/0x0203) count lines, 14 bits each; a line is the mode's

@@ -1,0 +1,8 @@
+# The IMX415 sensor driver; build: ../build-ko.sh . (the module keeps the name the camera's own driver has: drv_ms_cus_imx415_MIPI)
+obj-m := drv_ms_cus_imx415_MIPI.o
+drv_ms_cus_imx415_MIPI-y := imx415.o
+ccflags-y += -march=armv7-a -I$(src)/..
+$(obj)/imx415.o: $(obj)/modes.h
+$(obj)/modes.h: $(src)/modes.py $(src)/tables/stock.txt $(src)/tables/public.txt
+	python3 $(src)/modes.py > $@
+clean-files := modes.h
