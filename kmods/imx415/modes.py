@@ -55,11 +55,12 @@ def put(t, regs):
 # The registers every mode writes whole: the pixel addition (0x3020..0x3022, 0x30d9, 0x30da), the frame length VMAX, the line
 # length HMAX and the shutter SHR0. A stock table leaves the bytes it does not change to the sensor's reset value, which a
 # driver that changes mode and frame length at run time cannot rely on. The values for the full readout: the stock 4K30
-# table's where it has them, the sensor's reset values (frame, line, shutter: 0x3025 = 0x08, 0x3029 = 0x04) where the stock
-# 1080p60 table needs them [I: its frame length 0x08f8 has the high byte 0x08 of the reset value], and 0x30d9 = 0x06 as the
-# global setting of Rockchip's driver for this sensor writes it [S].
+# table's where it has them, and for the stock 1080p60 table's gaps: the frame length's high byte 0x3025 = 0x08 (its 0x08f8 lines
+# of 7259 ns are 60 fps) and the line length's 0x3029 = 0x02 (its 0x021b = 539 clocks of 74.25 MHz are the 7259 ns the stock
+# driver reports; 0x04, which I first took for the reset value, made the line twice as long and the mode run at 30.77 fps
+# [R: XHU4003, 2026-12-30]), and 0x30d9 = 0x06 as the global setting of Rockchip's driver for this sensor writes it [S].
 WHOLE = (0x3020, 0x3021, 0x3022, 0x3024, 0x3025, 0x3026, 0x3028, 0x3029, 0x30d9, 0x30da, 0x3050, 0x3051, 0x3052)
-FULL = {0x3020: 0, 0x3021: 0, 0x3022: 0, 0x3025: 0x08, 0x3026: 0, 0x3029: 0x04, 0x30d9: 0x06, 0x30da: 0, 0x3051: 0, 0x3052: 0}
+FULL = {0x3020: 0, 0x3021: 0, 0x3022: 0, 0x3025: 0x08, 0x3026: 0, 0x3029: 0x02, 0x30d9: 0x06, 0x30da: 0, 0x3051: 0, 0x3052: 0}
 
 
 def complete(t):
@@ -83,13 +84,16 @@ LANE_1485 = {a: b for a, b in table('public', 'lane-1485')}
 
 
 class Mode:
-    def __init__(self, name, t, size, out, fps, line_ns, cls):
+    def __init__(self, name, t, size, out, fps, line_ns, cls, precision=1):
+        self.precision = precision
         self.name, self.table, self.width, self.height = name, t, *size
         self.out_width, self.out_height, self.max_fps, self.line_ns, self.cls = *out, fps, line_ns, cls
         self.frame_lines = word(t, 0x3024, 3)
         self.expo = self.frame_lines - word(t, 0x3050, 3)  # the exposure the table leaves
         rate = 1e9 / (self.line_ns * self.frame_lines)
+        # the line length the table writes must be the line period stated (HMAX counts 74.25 MHz clocks)
         assert len(name) <= 31 and abs(rate - fps) < 1.5, (name, rate)
+        assert abs(word(t, 0x3028, 2) * 1e9 / CLOCK - line_ns) < 0.01 * line_ns, (name, word(t, 0x3028, 2), line_ns)
 
 
 def fast_4k(hmax):
@@ -102,7 +106,9 @@ def fast_4k(hmax):
 # the readout at the lane rate a faster line needs; none has run on a camera.
 MODES = [
     Mode('3840x2160@30 stock', STOCK_4K30, (3840, 2160), (3864, 2192), 30, round(1100e9 / CLOCK), 'full'),
-    Mode('1920x1080@60 stock', STOCK_1080P60, (1920, 1080), (1920, 1080), 60, 7259, 'binned'),
+    # Precision 3: with 0, 1 or 2 the picture of this mode is pink (0: washed out, 2: black) and with 3 it is as grey as the
+    # 4K mode's, same brightness, on a grey scene [R: XHU4003, 2026-12-30]; the 4K mode runs with 1.
+    Mode('1920x1080@60 stock', STOCK_1080P60, (1920, 1080), (1920, 1080), 60, 7259, 'binned', precision=3),
     # The ISP takes about one pixel a clock while a line comes in: some 432 Mpx/s at its stock 432 MHz. On the IMX678 camera
     # of the same SoC a 4K mode of 421 Mpx/s ran and one of 434 Mpx/s overflowed on every frame [S: docs/IMX678.md of
     # github.com/Scalee/openmicrocam]. This mode: 3864 px in 9266 ns = 417 Mpx/s; a 4K60 line (3864 px in 7273 ns, 531) is
@@ -128,7 +134,7 @@ def header():
     out.append('static const struct mode modes[] = {')
     for i, m in enumerate(MODES):
         out.append(f'\t{{ "{m.name}", mode{i}_regs, ARRAY_SIZE(mode{i}_regs), {m.width}, {m.height}, {m.out_width}, '
-                   f'{m.out_height}, {m.max_fps}, {m.line_ns}, {m.frame_lines}, {m.expo} }},')
+                   f'{m.out_height}, {m.max_fps}, {m.line_ns}, {m.frame_lines}, {m.expo}, {m.precision} }},')
     out.append('};')
     g = gain_table()
     out.append(f'static const u32 gain_table[{len(g)}] = {{')

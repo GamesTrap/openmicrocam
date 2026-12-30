@@ -29,6 +29,7 @@ struct mode {
 	u32 line_ns;			/* a line of the frame length: the shutter's step */
 	u32 frame_lines;		/* VMAX at max_fps */
 	u32 expo;			/* the exposure the table leaves, lines */
+	u32 precision;			/* the data precision the ISP is told (mhal's value: 1 for the full readout, 3 for the binned one) */
 };
 
 #define PAUSE 0xffff		/* a table entry that waits its value in ms */
@@ -240,6 +241,7 @@ static void use_mode(struct snr_handle *h, u32 i)
 	expo_from_shutter(s);
 	h->cur_res = i;
 	h->mipi_lanes = 4;		/* power_on and mhal read it */
+	h->precision = modes[i].precision;
 }
 
 static int set_res(struct snr_handle *h, u32 i)
@@ -312,10 +314,19 @@ static int set_shutter(struct snr_handle *h, u32 us)
 	return 0;
 }
 
+/* The longest shutter the AE may take: the frame of the rate asked for, less the margin. A longer one stretches the frame and
+ * the stream runs slower than the host asked (a dim scene took a 60 fps mode down to 17 fps); the AE then raises the gain. */
+static u32 rate_shutter_ns(const struct imx415 *s)
+{
+	u64 ns = (u64)(s->rate_frame - EXPO_MARGIN) * s->mode->line_ns;
+
+	return min_t(u64, ns, (u64)SHUTTER_MAX_US * 1000);
+}
+
 static int shutter_range(struct snr_handle *h, u32 *min, u32 *max)
 {
 	*min = SHUTTER_MIN_US;
-	*max = SHUTTER_MAX_US;
+	*max = rate_shutter_ns(of(h)) / 1000;
 	return 0;
 }
 
@@ -324,7 +335,7 @@ static int shutter_info(struct snr_handle *h, u32 *info)
 	struct imx415 *s = of(h);
 
 	/* {length (untouched), max, min, step} in ns */
-	info[1] = 333333333u;	/* the stock driver's: a third of a second */
+	info[1] = rate_shutter_ns(s);	/* the stock driver's is a third of a second */
 	info[2] = s->mode->line_ns;
 	info[3] = s->mode->line_ns;
 	return 0;
@@ -507,7 +518,7 @@ static int fill_handle(struct snr_handle *h)
 	h->bayer = 3;
 	h->rgbir = 0;
 	h->bus = MIPI_BUS;
-	h->precision = 1;
+	h->precision = modes[0].precision;
 	h->conversion = 4;
 	h->orient = ORIENT_NORMAL;
 	h->mipi_format = 1;

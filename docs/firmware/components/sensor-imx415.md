@@ -58,7 +58,10 @@ registers (`0x4018..0x4028`) are, value for value, the «891 Mbit/s lane rate, 2
 timing of the Linux kernel's `imx415.c` [S]: the sensor's clock is 27 MHz and each lane runs 891 Mbit/s. The windowed
 tables differ from it in `0x301c` and `0x3040..0x3047`, the 2 MP table in `0x3020..0x3022`, `0x30d9`, `0x30da`, VMAX and HMAX.
 A stock table leaves the bytes it does not write to the sensor's reset value, so a table is only complete after a reset;
-`kmods/imx415` writes the registers of the pixel addition and of VMAX, HMAX and SHR0 in every mode.
+`kmods/imx415` writes the registers of the pixel addition and of VMAX, HMAX and SHR0 in every mode. The 1080p table has
+`0x3028 = 0x1b` and no high byte: 0x021b clocks of 74.25 MHz are the 7259 ns line the stock driver reports; the bytes read back
+as 0x041b made it run at 30.77 fps [R: XHU4003]. That mode needs data precision 3 in the handle (1 gives a pink picture on a
+grey scene) [R: XHU4003].
 
 ## 4. What public sources add [S]
 
