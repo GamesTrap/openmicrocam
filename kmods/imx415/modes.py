@@ -60,7 +60,7 @@ def put(t, regs):
 # driver reports; 0x04, which I first took for the reset value, made the line twice as long and the mode run at 30.77 fps
 # [R: XHU4003, 2026-12-30]), and 0x30d9 = 0x06 as the global setting of Rockchip's driver for this sensor writes it [S].
 WHOLE = (0x3020, 0x3021, 0x3022, 0x3024, 0x3025, 0x3026, 0x3028, 0x3029, 0x30d9, 0x30da, 0x3050, 0x3051, 0x3052)
-FULL = {0x3020: 0, 0x3021: 0, 0x3022: 0, 0x3025: 0x08, 0x3026: 0, 0x3029: 0x02, 0x30d9: 0x06, 0x30da: 0, 0x3051: 0, 0x3052: 0}
+FULL = {0x3020: 0, 0x3021: 0, 0x3022: 0, 0x3024: 0xca, 0x3025: 0x08, 0x3026: 0, 0x3029: 0x02, 0x30d9: 0x06, 0x30da: 0, 0x3051: 0, 0x3052: 0}
 
 
 def complete(t):
@@ -80,6 +80,7 @@ def vmax_hmax(t, vmax, hmax):
 
 STOCK_4K30 = complete(table('stock', '4k30'))
 STOCK_1080P60 = complete(table('stock', '1080p60-binned'))
+STOCK_WINDOW_1440P = complete(table('stock', '3p6m-window'))   # no VMAX of its own: the sensor's default 2250 (0x3024 = 0xca)
 LANE_1485 = {a: b for a, b in table('public', 'lane-1485')}
 
 
@@ -94,6 +95,11 @@ class Mode:
         # the line length the table writes must be the line period stated (HMAX counts 74.25 MHz clocks)
         assert len(name) <= 31 and abs(rate - fps) < 1.5, (name, rate)
         assert abs(word(t, 0x3028, 2) * 1e9 / CLOCK - line_ns) < 0.01 * line_ns, (name, word(t, 0x3028, 2), line_ns)
+
+
+def fast_window(hmax, vmax):
+    """The 2592x1470 window (the stock 3p6m table) at the 1485 Mbit/s lane rate, a line of `hmax` clocks, a frame of `vmax`."""
+    return put(vmax_hmax(STOCK_WINDOW_1440P, vmax, hmax), LANE_1485)
 
 
 def fast_4k(hmax):
@@ -116,6 +122,9 @@ MODES = [
     # 2026-12-30]. This mode: 3864 px in 9873 ns = 391 Mpx/s; a 4K60 line (3864 px in 7273 ns, 531) is far past the ceiling,
     # which is why there is none.
     Mode('3840x2160@45 1485M', fast_4k(733), (3840, 2160), (3864, 2192), 45, round(733e9 / CLOCK), 'full'),
+    # The window of 2560x1440 (narrower field of view: 2592 of the sensor's 3864 columns): its line of 2592 px takes 4.4 us at
+    # 1485 Mbit/s a lane; 700 clocks (9.43 us, 275 Mpx/s) and 1768 lines make 60 fps.
+    Mode('2560x1440@60 1485M crop', fast_window(700, 1768), (2560, 1440), (2592, 1470), 60, round(700e9 / CLOCK), 'crop'),
 ]
 MIN_FPS = 3  # the stock driver's
 CROP = 2  # its crop_x and crop_y of every resolution

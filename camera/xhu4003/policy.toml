@@ -1,6 +1,7 @@
 # microcamd's policy for the Yizhan XHU4003 (IMX415): which sensor mode serves which configuration, from the modes of
-# kmods/imx415, all run on the camera: 4K at 30 and 1080p binned at 60 (the stock driver's) and 4K at 45. USB's 4K sizes and the
-# sizes cropped from the 4K frame run on the 4K45 mode, USB's smaller sizes on the 1080p60 one; the presets and the
+# kmods/imx415, all run on the camera: 4K at 30 and 1080p binned at 60 (the stock driver's) and 4K at 45, and a window of 2560x1440 at
+# 60. USB's 4K sizes and the sizes cropped from the 4K frame run on the 4K45 mode, 2560x1440 on the window mode (a narrower
+# field of view, 60 fps), USB's smaller sizes on the 1080p60 one; the presets and the
 # recordings stay on the 4K30 mode. The tables of camera/policy.toml are measured on another camera and are not
 # taken over: only the encoder's rows below, which are the SoC's, and the HDMI rules, which are the output's.
 schema = 1
@@ -45,8 +46,8 @@ uhd = "3840x2160@45 1485M"
 
 [[usb]]
 size = [2560, 1440]
-hd = "3840x2160@45 1485M"
-none = "3840x2160@45 1485M"
+hd = "2560x1440@60 1485M crop"
+none = "2560x1440@60 1485M crop"
 uhd = "3840x2160@45 1485M"
 
 [[usb]]

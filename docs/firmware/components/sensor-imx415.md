@@ -62,6 +62,10 @@ A stock table leaves the bytes it does not write to the sensor's reset value, so
 `0x3028 = 0x1b` and no high byte: 0x021b clocks of 74.25 MHz are the 7259 ns line the stock driver reports; the bytes read back
 as 0x041b made it run at 30.77 fps [R: XHU4003]. That mode needs data precision 3 in the handle (1 gives a pink picture on a
 grey scene) [R: XHU4003].
+The 3p6m window table (`tables/stock.txt`, `[3p6m-window]`) is the 4K30 table with `0x301c = 4` and the window `0x3040..0x3047`
+(start pixel 636, width 2592, start row 720, height 2940 half-lines) and no VMAX: the sensor's default 2250 lines. The driver's
+2560×1440 mode at 60 fps writes HMAX 700 and VMAX 1768 into it, with the 1485 Mbit/s lane settings; the registers read back as
+written and the stream held 60.0 fps [R: XHU4003].
 
 ## 4. What public sources add [S]
 
