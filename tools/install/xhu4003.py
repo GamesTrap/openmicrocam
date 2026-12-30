@@ -3,6 +3,7 @@
 function, telnet, and the vendor's app running as before. The camera is not opened and nothing of its boot chain is written.
 
 usage: xhu4003.py [OUTDIR]     OUTDIR defaults to work/card/xhu4003; it is emptied, then filled with the card's files
+With microcamd built (docs/INSTALL.md) the card installs it and turns it on; without, the vendor's app keeps running.
 Reads the camera's unpacked dump (MICROCAM_SYSROOT, from `unpack-dump.py nand.bin`) and the gadget built with
 `kmods/g_webcam/build.sh --stock` (MICROCAM_STAGE/g_webcam-stock.ko). Copy OUTDIR's files into the root of a FAT32 card.
 
@@ -28,6 +29,10 @@ CAM = os.path.join(REPO, 'camera', 'xhu4003')
 CARD_DIR = 'MICROCAM'
 VER_SIZE = 0x200                           # sd_version.txt and VEROK.TXT: one size, U-Boot writes over it in place
 # the files of the firmware the patch and the hook were made for (md5, as the camera's busybox has it)
+BUILT_MCD = {'microcamd': ('target', 'armv7-unknown-linux-gnueabihf', 'release', 'microcamd'),
+             'microcam_sys.ko': ('stage',), 'microcam_canvas.ko': ('stage',), 'drv_ms_cus_imx415_MIPI.ko': ('stage',),
+             'g_webcam.ko': ('stage', 'g_webcam-xhu4003.ko')}
+MCD = ['start.sh', 'config.toml', 'policy.toml']
 MADE_FOR = {'customer/version.txt': None, 'customer/set.sh': 'd5edba794177cc343683fd4bd8c234de',
             'customer/lib/plugins/libmain_uvc.so': '8ec5569909e65decec54a86005d44eb0',
             'miservice/modules/4.9.227/g_webcam.ko': '773bc195d5cfe8741e61b9f56529446b'}
@@ -66,6 +71,13 @@ def main():
     gadget = os.path.join(stage, 'g_webcam-stock.ko')
     if not os.path.isfile(gadget):
         sys.exit(f'xhu4003: {gadget} is missing: build it (kmods/g_webcam/build.sh --stock)')
+    built = {}
+    for name, where in BUILT_MCD.items():
+        built[name] = os.path.join(stage, where[1] if len(where) > 1 else name) if where[0] == 'stage' else os.path.join(REPO, *where)
+    have = [n for n, p in built.items() if os.path.isfile(p)]
+    if have and len(have) < len(built):
+        sys.exit(f'xhu4003: microcamd is only partly built; missing: {", ".join(n for n in built if n not in have)} '
+                 f'(docs/INSTALL.md «Build OpenMicroCam»)')
     camera_version = open(os.path.join(sysroot, 'customer/version.txt')).read().strip().split(':', 1)[-1]
     env = dict(l.split('=', 1) for l in open(os.path.join(sysroot, 'env.txt')).read().splitlines() if '=' in l)
     boot = [c.strip() for c in env['bootcmd'].split(';')]
@@ -77,6 +89,8 @@ def main():
 
     shutil.rmtree(out, ignore_errors=True)
     os.makedirs(os.path.join(out, CARD_DIR, 'patches'))
+    if have:
+        os.makedirs(os.path.join(out, CARD_DIR, 'mcd'))
 
     def put(rel, data):
         with open(os.path.join(out, rel), 'wb') as f:
@@ -100,12 +114,24 @@ def main():
     put('sd_version.txt', CARD_VERSION)      # the dump card's: its version differs from the camera's, which the camera took
     put('VEROK.TXT', version_file(camera_version))
     text = lambda name: open(os.path.join(CAM, name), 'rb').read().replace(b'\r\n', b'\n')
-    for name in ('install.sh', 'hook.sh', 'hook.conf'):
+    for name in ('install.sh', 'hook.sh'):
         put(f'{CARD_DIR}/{name}', text(name))
+    conf = text('hook.conf')
+    if have:                                    # the card's intent: microcamd on when it carries it
+        assert conf.count(b'\nMICROCAM_RUN=0\n') == 1
+        conf = conf.replace(b'\nMICROCAM_RUN=0\n', b'\nMICROCAM_RUN=1\n')
+    put(f'{CARD_DIR}/hook.conf', conf)
     put(f'{CARD_DIR}/patches/libmain_uvc.so.patch', text('patches/libmain_uvc.so.patch'))
     data = open(gadget, 'rb').read()
     put(f'{CARD_DIR}/g_webcam.ko', data)
     put(f'{CARD_DIR}/md5.txt', f'{hashlib.md5(data).hexdigest()}  g_webcam.ko\n'.encode())
+    if have:
+        sums = []
+        for name in MCD + list(built):
+            blob = text(name) if name in MCD else open(built[name], 'rb').read()
+            put(f'{CARD_DIR}/mcd/{name}', blob)
+            sums.append(f'{hashlib.md5(blob).hexdigest()}  {name}\n')
+        put(f'{CARD_DIR}/mcd/md5.txt', ''.join(sums).encode())
     print(f'{os.path.relpath(out)}: {CARD_TRIGGER} ({len(script)} lines), {CARD_DONE}, sd_version.txt, VEROK.TXT, BOOTARGS.TXT, '
           f'{CARD_DIR}/.\nCopy them into the root of an empty FAT32 microSD card, put it in the camera and switch the camera '
           f'on: it restarts twice (about a minute). Take the card out when the camera shows its picture; {CARD_DIR}/install.log '

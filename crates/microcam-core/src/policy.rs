@@ -986,6 +986,19 @@ pub(crate) mod tests {
         p
     }
 
+    /// The XHU4003's policy names only modes its IMX415 driver lists, and every USB size its gadget offers has a rule.
+    #[test]
+    fn the_xhu4003_policy_fits_its_driver() {
+        let p = ModeTable::parse(&crate::modes::tests::modes_toml_of("imx415")).unwrap();
+        let live = crate::modes::tests::live_from_file(&p);
+        let modes = p.bind(&live).unwrap();
+        let pol = Policy::parse(include_str!("../../../camera/xhu4003/policy.toml")).unwrap();
+        pol.validate(&modes).unwrap();
+        for size in [(3840, 2160), (3840, 1600), (2560, 1440), (1920, 1080), (1280, 720), (640, 480), (320, 240)] {
+            pol.usb_rule(Size::new(size.0, size.1)).unwrap();
+        }
+    }
+
     pub(crate) fn policy_hdmi_candidates() -> Vec<Timing> {
         policy().hdmi_candidates.clone()
     }

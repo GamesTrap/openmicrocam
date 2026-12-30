@@ -1,0 +1,29 @@
+# microcamd on the Yizhan XHU4003, installed in /customer/microcam/mcd. Every key is optional; these are the defaults for this
+# camera. The sensor driver's mode list, the gadget's format list and the IQ file (/config/iqfile/iq_file_imx415.bin, the one
+# the vendor app loads) follow from the drivers that are loaded.
+
+[paths]
+settings = "/customer/microcam/mcd/settings.json"   # the controls the user set, written by microcamd alone
+
+[mounting]                # how the sensor sits: the vendor app's USB plugin sets `setmirrorflip 0 0 0`; the
+mirror = false            # user's `mirror` and `flip` controls turn the picture over it
+flip = false
+
+[control]
+unix_socket = "/tmp/microcam.sock"
+tcp = "0.0.0.0:7700"      # the laptop reaches it over the USB network; "" = no TCP
+
+[usb]
+device = "/dev/video0"
+enabled = true
+buffers = 3
+max_payload = 3072        # isochronous payload (g_webcam streaming_maxpacket)
+streamon_budget_ms = 4000
+vc_interface = 2          # UVC interfaces in the composite gadget (RNDIS takes 0 and 1): VideoControl 2, VideoStreaming 3
+vs_interface = 3
+
+[watchdog]
+device = "/dev/watchdog0"
+
+[log]
+level = "info"            # into a 1 MB ring in RAM; live: microcam log-level debug|info|off|…,ui=debug,kernel=off

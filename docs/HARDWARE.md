@@ -101,7 +101,7 @@ an inference [I].
 
 What differs from the tested camera and so blocks the installation as it is: the flash type and layout (the installer, the
 unpacker and `checkparts.py` read NOR), the kernel build (our modules are built against the tested camera's), and the
-sensor (an IMX415 by the loaded driver, not the GC8613): our driver for it exists but has not run; `microcamd` finds the loaded sensor driver (GC8613 or IMX415) and takes the IMX415's IQ file `/config/iqfile/iq_file_imx415.bin`, which the stock app loads [R], but its policy and install know the GC8613 camera only.
+sensor (an IMX415 by the loaded driver, not the GC8613): our driver for it exists but has not run; `microcamd` finds the loaded sensor driver (GC8613 or IMX415) and takes the IMX415's IQ file `/config/iqfile/iq_file_imx415.bin`, which the stock app loads [R], its policy for this camera (`camera/xhu4003/policy.toml`) uses only the two stock modes, whose timing is known, and is checked against the driver's mode list by a test; the install is `tools/install/xhu4003.py`. None of it has run on the camera.
 
 ## Candidates — not tested
 

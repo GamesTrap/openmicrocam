@@ -183,15 +183,18 @@ impl ParsedModes {
 pub(crate) mod tests {
     use super::*;
 
-    /// The mode list the driver is built with and shows (kmods/gc8613/modes.py).
+    /// The mode list a sensor driver is built with and shows (kmods/DRIVER/modes.py).
+    pub(crate) fn modes_toml_of(driver: &str) -> String {
+        let py = format!("{}/../../kmods/{driver}/modes.py", env!("CARGO_MANIFEST_DIR"));
+        let out = std::process::Command::new("python3").args([&py, "list"]).output().expect("python3");
+        assert!(out.status.success(), "modes.py: {}", String::from_utf8_lossy(&out.stderr));
+        String::from_utf8(out.stdout).unwrap()
+    }
+
+    /// The tested camera's (kmods/gc8613/modes.py).
     pub(crate) fn modes_toml() -> &'static str {
         static T: std::sync::OnceLock<String> = std::sync::OnceLock::new();
-        T.get_or_init(|| {
-            let py = concat!(env!("CARGO_MANIFEST_DIR"), "/../../kmods/gc8613/modes.py");
-            let out = std::process::Command::new("python3").args([py, "list"]).output().expect("python3");
-            assert!(out.status.success(), "modes.py: {}", String::from_utf8_lossy(&out.stderr));
-            String::from_utf8(out.stdout).unwrap()
-        })
+        T.get_or_init(|| modes_toml_of("gc8613"))
     }
 
     pub(crate) fn live_from_file(p: &ParsedModes) -> Vec<DriverMode> {

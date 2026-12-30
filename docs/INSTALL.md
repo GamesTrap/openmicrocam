@@ -148,6 +148,22 @@ of the camera's boot chain is written. Not yet run on a camera.
    telnet 192.168.1.100
    ```
 
+**Run microcamd on the XHU4003**
+
+The card of the previous section also installs `microcamd` in place of the vendor app, with our IMX415 driver and our
+gadget at the frame rates of the camera's two stock modes (4K at 30, 1080p at 60). Build these first, with the toolchain
+and the kernel tree of [Build OpenMicroCam](#build-openmicrocam), then build the card again and run it as before.
+
+```sh
+cargo zigbuild --release --target armv7-unknown-linux-gnueabihf.2.30
+for m in microcam-sys microcam-canvas imx415; do sh kmods/build-ko.sh kmods/$m; done
+kmods/g_webcam/build.sh --xhu4003
+tools/install/xhu4003.py
+```
+
+Not yet run on a camera. The camera starts the vendor app instead, and the network stays, when `microcamd` fails three
+times in a row; a file `MICROCAM-STOCK` on a card does that for one boot.
+
 The camera checks its network 100 s after it starts; three boots in a row without it set the camera back to its stock
 behaviour. A file `MICROCAM-STOCK` in the root of a card does the same for one boot.
 

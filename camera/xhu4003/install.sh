@@ -1,9 +1,9 @@
 #!/bin/sh
-# OpenMicroCam install for the YIZHAN XHU4003, from the SD card that tools/xhu4003/mkcard.py builds. Runs once as PID 1 of the
-# one-time boot the card's H161X.bin starts: checks that the camera has the firmware this was made for, makes the patched
-# copy of the vendor app's USB plugin, installs our gadget into /customer/microcam, adds one line to /customer/set.sh, logs
-# to MICROCAM/install.log on the card and reboots. Nothing of the vendor's files is changed but that one line; the original
-# set.sh is kept as /customer/microcam/set.sh.orig.
+# OpenMicroCam install for the YIZHAN XHU4003, from the SD card that tools/install/xhu4003.py builds. Runs once as PID 1 of
+# the one-time boot the card's H161X.bin starts: checks that the camera has the firmware this was made for, makes the patched
+# copy of the vendor app's USB plugin, installs our gadget (and microcamd, when the card has it) into /customer/microcam,
+# adds one line to /customer/set.sh, logs to MICROCAM/install.log on the card and reboots. Nothing of the vendor's files is
+# changed but that one line; the original set.sh is kept as /customer/microcam/set.sh.orig.
 # Written after the install of the IMX678 fork of OpenMicroCam (github.com/Scalee/openmicrocam, camera/imx678/install.sh).
 C=/mnt/MICROCAM
 MC=/customer/microcam
@@ -40,6 +40,14 @@ mc_install() {
   cp $C/g_webcam.ko $MC/g_webcam.ko && cp $C/md5.txt $MC/md5.txt || { echo "FAIL: copy g_webcam.ko"; return 1; }
   [ "$(md5sum $MC/g_webcam.ko | cut -c1-32)" = "$(sed -n 's/^\([0-9a-f]*\)  g_webcam.ko$/\1/p' $MC/md5.txt)" ] || {
     echo "FAIL: g_webcam.ko copied wrong"; return 1; }
+  # a network-only card has no mcd/: microcamd stays as it is (its hook.conf says the vendor app)
+  if [ -d $C/mcd ]; then
+    mkdir -p $MC/mcd && cp $C/mcd/* $MC/mcd/ && chmod 755 $MC/mcd/microcamd $MC/mcd/start.sh || { echo "FAIL: copy mcd"; return 1; }
+    while read sum name; do
+      same $MC/mcd/$name $sum || { echo "FAIL: mcd/$name copied wrong"; return 1; }
+    done < $MC/mcd/md5.txt
+    rm -f $MC/mcd/starts
+  fi
   cp $C/hook.sh $MC/hook.sh && cp $C/hook.conf $MC/hook.conf || { echo "FAIL: copy hook.sh / hook.conf"; return 1; }
   rm -f $MC/starts
   [ -f $MC/set.sh.orig ] || cp /customer/set.sh $MC/set.sh.orig

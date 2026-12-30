@@ -4,12 +4,14 @@ g_webcam.ko's .data (offsets below; the descriptors: docs/firmware/components/us
 order, with the frame-interval lists of the frame sizes the FPS table names replaced in every format. A host that asks
 for nothing gets MJPEG 4K45, and H.264's default frame is its 4K35 (the stock one, 320x240, does not stream). Beside the
 descriptors, the format list the gadget shows microcamd (/sys/module/g_webcam/parameters/formats), made from them.
-usage: gen_desc.py [--stock] <stock g_webcam.ko> <out.h>
+usage: gen_desc.py [--stock | --xhu4003] <stock g_webcam.ko> <out.h>
 --stock: the descriptors as the stock module has them, byte for byte, for a camera whose own application runs (the USB
-network of the XHU4003 before microcamd runs there)."""
+network of the XHU4003 before microcamd runs there).
+--xhu4003: the frame rates of that camera's sensor modes, 4K at 30 and 1080p at 60, in every frame's interval list."""
 import struct, subprocess, sys
 STOCK = '--stock' in sys.argv
-src, out = [a for a in sys.argv[1:] if a != '--stock']
+XHU4003 = '--xhu4003' in sys.argv
+src, out = [a for a in sys.argv[1:] if not a.startswith('--')]
 hdr = subprocess.check_output(['arm-linux-gnueabihf-readelf', '-S', '-W', src], text=True)
 line = [l for l in hdr.splitlines() if ' .data ' in l][0].split()
 i = line.index('.data'); off = int(line[i + 3], 16)
@@ -27,6 +29,10 @@ FPS = {(3840, 2160): (222222, 333333, 1000000), (1920, 1080): (83333, 166666, 33
 # offered at 35 / 30 / 10 there
 FPS_OF = {(0x07bc, 3840, 2160): (285714, 333333, 1000000), (0x068b, 3840, 2160): (285714, 333333, 1000000)}
 # MJPEG sizes nobody uses are replaced by the native sizes of the window-crop modes (same index in prog_uvc's uvc_formats[])
+if XHU4003:    # its modes: 4K 30 fps, 1080p 60 fps; the sizes cropped or scaled from the 4K frame take its rates
+    FPS = {k: (333333, 666666, 1000000) for k in FPS}
+    FPS[(1920, 1080)] = (166666, 333333, 666666)
+    FPS_OF = {k: (333333, 666666, 1000000) for k in FPS_OF}
 RESIZE = {(640, 480): (3840, 1600), (320, 240): (3840, 1440), (424, 240): (2848, 1600)}
 
 CONTROL = [0x0154, 0x0161, 0x0173, 0x017e, 0x0199, 0x0130]          # VC header, IT, PU, XU6, XU2, OT
