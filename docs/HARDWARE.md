@@ -82,7 +82,10 @@ The flash of one XHU4003 was read on 2026-12-30 [R]; nothing of OpenMicroCam has
 | kernel | Linux 4.9.227 `#99 SMP PREEMPT Thu Aug 14 14:56:12 CST 2025`, gcc 9.1.0; release tag `MVX4##M6##gca234ac8cKL_LX409##[BR:master]` [R]; the tested camera's is `#44` of 2026-03-05, tag `…gc8e0e527dKL_LX409##[BR:WS_H1605_NOR_8836_IMX662]` |
 | IPL, U-Boot | `MVX4##m6##g14a884dIPL_###########XVM`, `MVX4##M6##gca234acCM_UBT1501#XVM` [R]; the tested camera's IPL is `…ga0090c8IPL…` |
 | MI media stack | `project_commit.7251436 sdk_commit.80327e1` [R] — the build the tested camera has; `project_commit.aa6e4b0` also appears in the dump [R] |
-| sensor | not identified. The dump holds the driver names `gc8613`, `imx415`, `imx307`, `imx678` [R]; which one this camera uses is not known [I] |
+| sensor | the stock `/customer/demo.sh` loads `imx415_MIPI.ko chmap=1 lane_num=4` [R]; the module folder holds `gc8613_MIPI.ko` as well, which is not loaded [R]; so the sensor is a Sony IMX415 [I: the camera works with that driver; not read from the chip] |
+| stock system | the `rootfs` partition is an lzop-compressed cpio archive (initrd, 4,370,737 bytes of 5504 KB) [R]; its `rcS` starts `telnetd`, loads `u_ether` and `usb_f_rndis`, sets `usb0` to 192.168.1.100 and starts `/customer/WS_H`, the vendor application (the tested camera runs `prog_uvc` and `kjd_lvgl`) [R]; `ubi0` holds `/config` (`miservice`) and `/customer` as UBIFS [R] |
+| USB gadget | `/customer/usb_otg.sh device` loads `g_webcam.ko … rndis_function_enable=0`; this camera's `g_webcam.ko` has no RNDIS function (it depends on `libcomposite` and `usb_f_uvc` only, with no «rndis» string, no such parameter) [R], so the parameter is ignored [I] and the network is missing in the module, not switched off |
+| login | the `root` hash in the dump's `/etc/shadow` is the one of `ws123321`, the tested camera's stock login [R] |
 | serial console | not looked at |
 
 What reads this flash: `nand read` in U-Boot works, `sf probe` / `sf read` leave the memory as it was [R]. The card route
@@ -94,7 +97,7 @@ an inference [I].
 
 What differs from the tested camera and so blocks the installation as it is: the flash type and layout (the installer, the
 unpacker and `checkparts.py` read NOR), the kernel build (our modules are built against the tested camera's), and the
-unidentified sensor.
+sensor (an IMX415 by the loaded driver, not the GC8613).
 
 ## Candidates — not tested
 
