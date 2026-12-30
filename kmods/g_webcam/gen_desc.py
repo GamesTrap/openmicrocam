@@ -29,9 +29,11 @@ FPS = {(3840, 2160): (222222, 333333, 1000000), (1920, 1080): (83333, 166666, 33
 # offered at 35 / 30 / 10 there
 FPS_OF = {(0x07bc, 3840, 2160): (285714, 333333, 1000000), (0x068b, 3840, 2160): (285714, 333333, 1000000)}
 # MJPEG sizes nobody uses are replaced by the native sizes of the window-crop modes (same index in prog_uvc's uvc_formats[])
-if XHU4003:    # its modes: 4K 30 fps, 1080p 60 fps; the sizes cropped or scaled from the 4K frame take its rates
-    FPS = {k: (333333, 666666, 1000000) for k in FPS}
-    FPS[(1920, 1080)] = (166666, 333333, 666666)
+if XHU4003:    # its modes: 4K 45 fps, 1080p 60 fps; the sizes cropped from the 4K frame take its rate, those scaled from the 1080p
+    # frame the other (the H.26x formats' 4K stays at 30)
+    FPS = {k: (222222, 333333, 1000000) for k in FPS}
+    for k in ((1920, 1080), (1280, 720), (640, 480), (320, 240), (424, 240)):
+        FPS[k] = (166666, 333333, 666666)
     FPS_OF = {k: (333333, 666666, 1000000) for k in FPS_OF}
 RESIZE = {(640, 480): (3840, 1600), (320, 240): (3840, 1440), (424, 240): (2848, 1600)}
 

@@ -103,7 +103,7 @@ def fast_4k(hmax):
 
 # Index 0 is the stock 4K30: the mode a daemon runs when the driver gives no mode list.
 # The first two are what the stock driver has [R]: its line period for the 1080p mode is the one it reports. The others are
-# the readout at the lane rate a faster line needs; none has run on a camera.
+# the readout at the lane rate a faster line needs.
 MODES = [
     Mode('3840x2160@30 stock', STOCK_4K30, (3840, 2160), (3864, 2192), 30, round(1100e9 / CLOCK), 'full'),
     # Precision 3: with 0, 1 or 2 the picture of this mode is pink (0: washed out, 2: black) and with 3 it is as grey as the
@@ -111,9 +111,11 @@ MODES = [
     Mode('1920x1080@60 stock', STOCK_1080P60, (1920, 1080), (1920, 1080), 60, 7259, 'binned', precision=3),
     # The ISP takes about one pixel a clock while a line comes in: some 432 Mpx/s at its stock 432 MHz. On the IMX678 camera
     # of the same SoC a 4K mode of 421 Mpx/s ran and one of 434 Mpx/s overflowed on every frame [S: docs/IMX678.md of
-    # github.com/Scalee/openmicrocam]. This mode: 3864 px in 9266 ns = 417 Mpx/s; a 4K60 line (3864 px in 7273 ns, 531) is
-    # far past it, which is why there is none.
-    Mode('3840x2160@48 1485M untested', fast_4k(688), (3840, 2160), (3864, 2192), 48, round(688e9 / CLOCK), 'full'),
+    # github.com/Scalee/openmicrocam]. On this camera a 4K line of 3864 px in 9266 ns (417 Mpx/s, 48 fps) ran with no overflow
+    # but the stream held 44.8 fps with HDMI off and 40.2 with a 1440p monitor, whatever rate was asked [R: XHU4003,
+    # 2026-12-30]. This mode: 3864 px in 9873 ns = 391 Mpx/s; a 4K60 line (3864 px in 7273 ns, 531) is far past the ceiling,
+    # which is why there is none.
+    Mode('3840x2160@45 1485M', fast_4k(733), (3840, 2160), (3864, 2192), 45, round(733e9 / CLOCK), 'full'),
 ]
 MIN_FPS = 3  # the stock driver's
 CROP = 2  # its crop_x and crop_y of every resolution
