@@ -112,6 +112,45 @@ XHU4003 only.
    tools/install/install.py dump --card --nand
    ```
 
+**Give the XHU4003 a USB network**
+
+The XHU4003's stock firmware has no USB network: its USB gadget has no RNDIS function, so the camera is a webcam and
+nothing more. This card puts our gadget in place of it, with telnet; the camera's own application keeps running. Nothing
+of the camera's boot chain is written. Not yet run on a camera.
+
+1. Unpack the saved firmware. It needs `lzop`, `cpio` and `ubi_reader`.
+
+   ```sh
+   sudo apt install lzop cpio
+   pipx install ubi_reader
+   tools/install/unpack-dump.py work/dump/nand.bin
+   ```
+2. Build the gadget with the camera's own descriptors. The toolchain and the kernel tree are those of
+   [Build OpenMicroCam](#build-openmicrocam).
+
+   ```sh
+   kmods/g_webcam/build.sh --stock
+   ```
+3. Build the card's files. The command stops when a file of the dump is not the one the card was made for.
+
+   ```sh
+   tools/install/xhu4003.py
+   ```
+4. Copy everything from `work/card/xhu4003` to the root of a FAT32 card. Insert the card into the camera and power it
+   on. The camera restarts twice. Take the card out when the camera shows its picture: `MICROCAM/install.log` on the
+   card ends with `OK`.
+5. Connect the camera to the computer and give the computer's side of the network its address. The camera's USB driver
+   drops frames larger than one USB packet, so the MTU is 400 on both ends.
+
+   ```sh
+   ip addr add 192.168.1.2/24 dev <the new enx… interface>
+   ip link set <the same interface> mtu 400 up
+   telnet 192.168.1.100
+   ```
+
+The camera checks its network 100 s after it starts; three boots in a row without it set the camera back to its stock
+behaviour. A file `MICROCAM-STOCK` in the root of a card does the same for one boot.
+
 **Install OpenMicroCam**
 
 1. Run this command. It creates the `work/card/install` folder with the files for the card.

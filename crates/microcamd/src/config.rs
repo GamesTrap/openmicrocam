@@ -97,9 +97,9 @@ impl Default for Paths {
     fn default() -> Self {
         Self {
             tables: None,
-            modes: "/sys/module/drv_ms_cus_gc8613_MIPI/parameters/modes".into(),
+            modes: mi::sysfs::sensor_param("modes").into(),
             formats: "/sys/module/g_webcam/parameters/formats".into(),
-            iq_bin: "/customer/microcam/iq_file_gc8613.bin".into(),
+            iq_bin: mi::sysfs::sensor().iq_bin.into(),
             settings: "/customer/microcam/settings.json".into(),
         }
     }

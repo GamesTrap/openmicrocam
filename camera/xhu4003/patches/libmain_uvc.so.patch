@@ -1,0 +1,6 @@
+# the vendor app's USB plugin loading the gadget with rndis_function_enable=1 (our gadget then has the USB network)
+# target /customer/lib/plugins/libmain_uvc.so
+# size 239680
+# from 8ec5569909e65decec54a86005d44eb0
+# to b6e6aeeba2c2ee2296b527f91fb3843b
+187855 31

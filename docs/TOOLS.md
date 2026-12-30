@@ -44,7 +44,7 @@ A hook is a shell command in a variable, run by `sh -c` with the settings in its
 |---|---|
 | `tools/hostconf.py [--sh]` | the settings in force; `--sh` prints `export` lines for a shell script |
 | `tools/install-toolchain.sh` | the build toolchain: Rust with the armv7 target, zig, cargo-zigbuild, and on Debian/Ubuntu the arm-linux-gnueabihf cross gcc and binutils, libclang, patchelf |
-| `tools/install/` | dump the camera (over its USB network, a microSD card or the serial console), unpack the dump and check it against the tested camera's parts, prepare the kernel tree, install, back to stock; `--card` writes the card's files into `work/card/dump` (`--card --nand`: `dump-nand`, for a camera with a NAND flash), `install` or `stock` for you to copy onto the card: [INSTALL.md](INSTALL.md) |
+| `tools/install/` | dump the camera (over its USB network, a microSD card or the serial console), unpack the dump and check it against the tested camera's parts, prepare the kernel tree, install, back to stock; `--card` writes the card's files into `work/card/dump` (`--card --nand`: `dump-nand`, for a camera with a NAND flash), `install` or `stock` for you to copy onto the card; `xhu4003.py` builds the card that gives the XHU4003 a USB network: [INSTALL.md](INSTALL.md) |
 | `tools/mk-linklibs.sh` | link-time copies of the dump's MI libraries with a SONAME, into `MICROCAM_LINK_LIBS` |
 | `tools/elfcheck.sh BINARY` | what the camera will see of a binary: interpreter, NEEDED, GLIBC ≤ 2.30, architecture |
 | `kmods/build-ko.sh DIR` | a kernel module against the prepared 4.9.227 tree (`KTREE`) |

@@ -4,15 +4,19 @@ g_webcam.ko's .data (offsets below; the descriptors: docs/firmware/components/us
 order, with the frame-interval lists of the frame sizes the FPS table names replaced in every format. A host that asks
 for nothing gets MJPEG 4K45, and H.264's default frame is its 4K35 (the stock one, 320x240, does not stream). Beside the
 descriptors, the format list the gadget shows microcamd (/sys/module/g_webcam/parameters/formats), made from them.
-usage: gen_desc.py <stock g_webcam.ko> <out.h>"""
+usage: gen_desc.py [--stock] <stock g_webcam.ko> <out.h>
+--stock: the descriptors as the stock module has them, byte for byte, for a camera whose own application runs (the USB
+network of the XHU4003 before microcamd runs there)."""
 import struct, subprocess, sys
-src, out = sys.argv[1:3]
+STOCK = '--stock' in sys.argv
+src, out = [a for a in sys.argv[1:] if a != '--stock']
 hdr = subprocess.check_output(['arm-linux-gnueabihf-readelf', '-S', '-W', src], text=True)
 line = [l for l in hdr.splitlines() if ' .data ' in l][0].split()
 i = line.index('.data'); off = int(line[i + 3], 16)
 b = open(src, 'rb').read()
+EARLIER = 0                     # how many bytes before the reference build's offsets this module has its tables
 def d(o):
-    L = b[off + o]; return bytearray(b[off + o: off + o + L])
+    o -= EARLIER; L = b[off + o]; return bytearray(b[off + o: off + o + L])
 
 # interval lists (100 ns units), fastest first; dwDefaultFrameInterval stays 333333 (30 fps), except the 4K frames:
 # MJPEG 4K45 and H.264 4K35, each its format's fastest
@@ -54,17 +58,30 @@ STREAM = ([0x00b8, 0x0903, 0x081f, 0x08b7, 0x0891, 0x086b, 0x0845, 0x08dd, 0x07f
           + [0x0570])                                                                                           # colour matching
 assert len(STREAM) == 31
 FORMAT_INDEX = {0x0903: 1, 0x07bc: 2, 0x068b: 3}
+# The offsets below are those of the XHU4012's module. A build without the RNDIS parameter (the XHU4003's, 4 bytes) holds the
+# same tables earlier: the chain is looked for at offsets a word apart, and must be found whole.
+KIND = [0x01, 0x02, 0x05, 0x06, 0x06, 0x03]
+def fits(e):
+    try:
+        return all(d_at(o, e)[1] == 0x24 for o in CONTROL + STREAM) and [d_at(o, e)[2] for o in CONTROL] == KIND
+    except IndexError:
+        return False
+def d_at(o, e):
+    o -= e; return b[off + o: off + o + b[off + o]]
+found = [e for e in range(0, 64, 4) if fits(e)] + [e for e in range(-4, -64, -4) if fits(e)]
+assert found, 'the descriptor tables are not where the stock modules of known builds have them'
+EARLIER = found[0]
 descs = []
 fmt_of = None
 for o in CONTROL + STREAM:
     x = d(o); assert x[1] == 0x24, hex(o)
     if o in FORMAT_INDEX:
         fmt_of = o
-    if o in CONTROL:
+    if o in CONTROL and not STOCK:
         set_controls(x)
-    if o in FORMAT_INDEX:                                             # format descriptor: bFormatIndex at 3
+    if o in FORMAT_INDEX and not STOCK:                               # format descriptor: bFormatIndex at 3
         x[3] = FORMAT_INDEX[o]
-    if x[2] in (0x07, 0x11) and len(x) == 38:                       # MJPEG frame / frame-based frame, 3 discrete intervals
+    if x[2] in (0x07, 0x11) and len(x) == 38 and not STOCK:                       # MJPEG frame / frame-based frame, 3 discrete intervals
         w, h = struct.unpack_from('<HH', x, 5); n_off = 21 if x[2] == 0x11 else 25
         assert x[n_off] == 3 and struct.unpack_from('<3I', x, 26) == (333333, 666666, 1000000)
         if x[2] == 0x07 and (w, h) in RESIZE:                        # bitrate = w*h*160 and buffer = w*h*2, as the stock 4K entry
@@ -75,9 +92,10 @@ for o in CONTROL + STREAM:
             struct.pack_into('<I', x, 21 if x[2] == 0x07 else 17, FPS_OF.get((fmt_of, w, h), FPS[(w, h)])[0])
     descs.append((o, x))
 # H.264's default frame (stock: 320x240, which does not stream) = its 3840x2160 frame; bDefaultFrameIndex at 22
-fmt = next(x for o, x in descs if o == 0x07bc)
-h264 = STREAM[STREAM.index(0x07bc) + 1:STREAM.index(0x06a7)]   # its frame descriptors
-fmt[22] = next(x[3] for o, x in descs if o in h264 and struct.unpack_from('<HH', x, 5) == (3840, 2160))
+if not STOCK:
+    fmt = next(x for o, x in descs if o == 0x07bc)
+    h264 = STREAM[STREAM.index(0x07bc) + 1:STREAM.index(0x06a7)]   # its frame descriptors
+    fmt[22] = next(x[3] for o, x in descs if o in h264 and struct.unpack_from('<HH', x, 5) == (3840, 2160))
 
 
 def format_list():

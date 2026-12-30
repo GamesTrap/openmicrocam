@@ -4,9 +4,30 @@
 use std::fs;
 use std::io;
 
-pub const FPS_LIVE: &str = "/sys/module/drv_ms_cus_gc8613_MIPI/parameters/fps_live";
-pub const VTS_LIVE: &str = "/sys/module/drv_ms_cus_gc8613_MIPI/parameters/vts_live";
-pub const VTS_NOW: &str = "/sys/module/drv_ms_cus_gc8613_MIPI/parameters/ae_vts";
+
+/// A sensor driver of ours (the live parameters, the mode list) and the IQ file its camera's sensor takes.
+pub struct Sensor {
+    pub module: &'static str,
+    pub iq_bin: &'static str,
+}
+
+/// The sensor drivers of ours: the camera's GC8613 (its IQ file installed with microcamd) and the XHU4003's IMX415 (the
+/// camera's own, in /config/iqfile).
+pub const SENSORS: [Sensor; 2] = [
+    Sensor { module: "drv_ms_cus_gc8613_MIPI", iq_bin: "/customer/microcam/iq_file_gc8613.bin" },
+    Sensor { module: "drv_ms_cus_imx415_MIPI", iq_bin: "/config/iqfile/iq_file_imx415.bin" },
+];
+
+/// The sensor driver that is loaded (the GC8613's when none is).
+pub fn sensor() -> &'static Sensor {
+    SENSORS.iter().find(|s| std::path::Path::new(&format!("/sys/module/{}", s.module)).exists()).unwrap_or(&SENSORS[0])
+}
+
+/// A parameter of the loaded sensor driver.
+pub fn sensor_param(name: &str) -> String {
+    format!("/sys/module/{}/parameters/{name}", sensor().module)
+}
+
 pub const SENSOR_PROC: &str = "/proc/mi_modules/mi_sensor/mi_sensor0";
 pub const SCL_CLOCK: &str = "/sys/devices/virtual/mstar/mscl/clk";
 
@@ -16,17 +37,17 @@ pub const SCL_CLOCK: &str = "/sys/devices/virtual/mstar/mscl/clk";
 /// 30, 2026-11-11). Only our driver has this parameter.
 pub fn set_fps_live(fps: u32) -> io::Result<()> {
     let fps = if fps == 0 { 1000 } else { fps };
-    fs::write(FPS_LIVE, format!("{fps}\n"))
+    fs::write(sensor_param("fps_live"), format!("{fps}\n"))
 }
 
 /// Frame length in lines from the next frame on (same mode and line time). Only our driver has this parameter.
 pub fn set_frame_lines(lines: u32) -> io::Result<()> {
-    fs::write(VTS_LIVE, format!("{lines}\n"))
+    fs::write(sensor_param("vts_live"), format!("{lines}\n"))
 }
 
 /// The frame length in lines in effect.
 pub fn frame_lines() -> io::Result<u32> {
-    let s = fs::read_to_string(VTS_NOW)?;
+    let s = fs::read_to_string(sensor_param("ae_vts"))?;
     s.trim().parse().map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "ae_vts not a number"))
 }
 
