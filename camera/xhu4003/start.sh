@@ -4,7 +4,7 @@
 # function as MICROCAM_NET says), our modules, our IMX415 driver in place of the stock one, then microcamd, restarted when it
 # exits. The stock boot script has loaded the USB stack (udc-core … udc-msb250x) and the stock sensor driver by then.
 # Fallback: three exits within a minute of their start set MICROCAM_RUN to 0 and reboot to the vendor app (hook.sh does the
-# same after three boots that never reach a minute). Logs in RAM only: /tmp/microcam-hook.log, /tmp/microcam/.
+# same after three boots that never reach a minute). Logs in RAM: /tmp/microcam-hook.log, /tmp/microcam/; a fallback saves them with the kernel's messages to /customer/microcam/last-failure.txt.
 # Written after camera/imx678/start.sh of the IMX678 fork of OpenMicroCam (github.com/Scalee/openmicrocam) and camera/app-start.sh.
 MC=/customer/microcam
 M=$MC/mcd
@@ -21,6 +21,7 @@ fallback() {
   echo "microcam: $(up) s: microcamd: $1; MICROCAM_RUN=0, rebooting to the vendor app"
   sed -i 's/^MICROCAM_RUN=.*/MICROCAM_RUN=0/' $MC/hook.conf
   rm -f $M/starts
+  { cat /tmp/microcam-hook.log; echo '--- dmesg'; dmesg | grep -v '^[0-9a-f]\{4\}: ' | tail -200; echo '--- microcamd.log'; tail -c 4000 /tmp/microcam/microcamd.log; } > $MC/last-failure.txt 2>&1   # the log is in RAM: the reason survives the reboot
   sync; sleep 1; reboot; exit 1
 }
 echo "microcam: $(up) s: microcamd start, NET=$MICROCAM_NET"
@@ -41,8 +42,7 @@ rmmod fbdev
 # the SD card is microcamd's: it mounts and unmounts it itself, so the vendor's mdev hook is made to do nothing
 printf '#!/bin/sh\n' > $L/sd_hotplug.sh && chmod +x $L/sd_hotplug.sh && mount -o bind $L/sd_hotplug.sh /customer/sd_hotplug.sh
 
-# the card as a mass-storage LUN of the gadget, then the gadget
-insmod /config/modules/4.9.227/usb_f_mass_storage.ko
+# the gadget (no mass-storage LUN: with the network and the video the USB controller has no endpoints left for it)
 insmod $M/g_webcam.ko streaming_maxpacket=3072 uvc_function_enable=1 uac_function_enable=0 rndis_function_enable=$MICROCAM_NET ||
   fallback "the USB gadget did not load"
 insmod $M/microcam_sys.ko || fallback "microcam_sys did not load"

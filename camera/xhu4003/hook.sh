@@ -11,7 +11,7 @@
 # Off for one boot: a file MICROCAM-STOCK in the SD card's root. Three boots in a row without a USB network 100 s after
 # start set MICROCAM_NET to 0, three boots in a row that never reach a minute of microcamd set MICROCAM_RUN to 0. Removed for
 # good: delete the hook's line from set.sh. What it did: /tmp/microcam-hook.log; when the network check fails and a card is
-# in, MICROCAM/diag.txt on it.
+# in, MICROCAM/diag.txt on it; when microcamd fails, /customer/microcam/last-failure.txt.
 # Written after camera/imx678/hook.sh of the IMX678 fork of OpenMicroCam (github.com/Scalee/openmicrocam).
 MC=/customer/microcam
 MICROCAM_NET=1
@@ -94,7 +94,8 @@ if [ "$MICROCAM_NET" = 1 ]; then
       echo "microcam: no USB network after 100 s, reboot" >> /tmp/microcam-hook.log
       # what it saw, onto the card when one is in (nothing is written to the flash for it)
       [ -d /mnt/MICROCAM ] && { cat /tmp/microcam-hook.log; echo '--- lsmod'; lsmod; echo '--- ifconfig -a'; ifconfig -a; echo '--- dmesg'; dmesg | tail -80; } > /mnt/MICROCAM/diag.txt 2>&1
-      [ "$MICROCAM_RUN" = 1 ] && mc_set MICROCAM_RUN 0
+      [ "$MICROCAM_RUN" = 1 ] && { mc_set MICROCAM_RUN 0
+        { cat /tmp/microcam-hook.log; echo '--- dmesg'; dmesg | grep -v '^[0-9a-f]\{4\}: ' | tail -200; echo '--- microcamd.log'; tail -c 4000 /tmp/microcam/microcamd.log; } > $MC/last-failure.txt 2>&1; }
       sync; reboot
     fi ) &
 fi

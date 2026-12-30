@@ -1,12 +1,13 @@
-# microcamd's policy for the Yizhan XHU4003 (IMX415): which sensor mode serves which configuration, from the two modes of the
-# stock driver, whose timing is known: 4K at 30 and 1080p binned at 60 (kmods/imx415). The 4K48 mode of the driver is not
-# used until it has been measured on the camera. The tables of camera/policy.toml are measured on another camera and are not
+# microcamd's policy for the Yizhan XHU4003 (IMX415): which sensor mode serves which configuration. Only the 4K30 mode is used:
+# on the camera its picture is right, while the 1080p binned mode at 60 of the stock driver (kmods/imx415) gives a flat pink
+# picture on HDMI and USB; smaller sizes are scaled down from 4K. The 4K48 mode of the driver is not used until it has been
+# measured on the camera. The tables of camera/policy.toml are measured on another camera and are not
 # taken over: only the encoder's rows below, which are the SoC's, and the HDMI rules, which are the output's.
 schema = 1
 
 [presets]
 boot_4k = "3840x2160@30 stock"
-boot_1080 = "1920x1080@60 stock"
+boot_1080 = "3840x2160@30 stock"
 
 [hdmi]
 # camera-capable timings the EDID rule may pick, best first within a resolution; fractional rates and 2160p60 excluded
@@ -50,14 +51,14 @@ uhd = "3840x2160@30 stock"
 
 [[usb]]
 size = [1920, 1080]
-hd = "1920x1080@60 stock"
-none = "1920x1080@60 stock"
+hd = "3840x2160@30 stock"
+none = "3840x2160@30 stock"
 uhd = "3840x2160@30 stock"
 
 [[usb]]
 size = [640, 480]
-hd = "1920x1080@60 stock"
-none = "1920x1080@60 stock"
+hd = "3840x2160@30 stock"
+none = "3840x2160@30 stock"
 uhd = "3840x2160@30 stock"
 
 # sizes without a row of their own are served by the row with the same aspect (±1 %) and the smallest larger size
@@ -76,7 +77,7 @@ rates = [24, 25, 30]
 
 [[record]]
 size = [1920, 1080]
-modes = ["3840x2160@30 stock", "1920x1080@60 stock"]
+modes = ["3840x2160@30 stock", "3840x2160@30 stock"]
 rates = [24, 25, 30, 50, 60]
 
 # The H.26x encoder: one Wave5 core encodes USB's H.264 / H.265 stream and the recording (a third limit beside

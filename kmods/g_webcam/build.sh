@@ -7,10 +7,11 @@
 # --stock: the stock module's descriptors unchanged, for a camera whose own application runs (the XHU4003's USB network);
 # the module goes to $MICROCAM_STAGE/g_webcam-stock.ko, without the SD card's mass-storage LUN (the vendor's application does
 # not load usb_f_mass_storage.ko, which the LUN needs). --xhu4003: microcamd's gadget with the frame rates of that camera's
-# sensor modes, to $MICROCAM_STAGE/g_webcam-xhu4003.ko.
+# sensor modes, to $MICROCAM_STAGE/g_webcam-xhu4003.ko, also without the LUN: the USB controller has six endpoints, the RNDIS
+# network takes three, the video two, the LUN two more.
 set -e
 cd "$(dirname "$0")"
-OPT=$1; NOMSC=0; NAME=g_webcam.ko; case "$OPT" in --stock) NAME=g_webcam-stock.ko; NOMSC=1 ;; --xhu4003) NAME=g_webcam-xhu4003.ko ;; esac
+OPT=$1; NOMSC=0; NAME=g_webcam.ko; case "$OPT" in --stock) NAME=g_webcam-stock.ko; NOMSC=1 ;; --xhu4003) NAME=g_webcam-xhu4003.ko; NOMSC=1 ;; esac
 eval "$(python3 ../../tools/hostconf.py --sh)"
 K=${KTREE:?KTREE=<the prepared linux-4.9.227 tree>}
 STOCK=${MICROCAM_SYSROOT:?MICROCAM_SYSROOT=<your camera dump, unpacked>}/miservice/modules/4.9.227/g_webcam.ko
