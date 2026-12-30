@@ -91,6 +91,27 @@ You can save the camera's firmware and install new firmware using a microSD card
    tools/install/install.py dump --card
    ```
 
+**Save the firmware of a camera with a NAND flash (XHU4003)**
+
+The steps above read a NOR flash. A camera with a SPI NAND flash ([HARDWARE.md](HARDWARE.md)) is read in eight files
+instead; the result is the raw `work/dump/nand.bin`, and nothing else in this guide runs on that camera. Tried on one
+XHU4003 only.
+
+1. Run this command. It creates the `work/card/dump-nand` folder.
+
+   ```sh
+   tools/install/install.py dump --card --nand
+   ```
+2. Copy all its files to the root of the card.
+3. Insert the card into the camera and power it on. The camera shows an upgrade screen with a progress bar and restarts.
+   Power it off and take the card out: while the card is in, the camera restarts at every boot.
+4. Copy `N00.BIN` to `N07.BIN` from the card back to `work/card/dump-nand`.
+5. Run the same command again. It joins the files and saves them as `work/dump/nand.bin`.
+
+   ```sh
+   tools/install/install.py dump --card --nand
+   ```
+
 **Install OpenMicroCam**
 
 1. Run this command. It creates the `work/card/install` folder with the files for the card.

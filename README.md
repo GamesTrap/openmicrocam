@@ -38,14 +38,16 @@ every frame in a second is a real one.
 | Sensor | GalaxyCore GC8613, 1/2.7" — sellers' listings name it «IMX415» or «IMX415L»; the 1/2.7" size in a listing gives it away (Sony's IMX415 is 1/2.8") |
 | Flash | 16 MB SPI NOR |
 
-Other 4K microscope cameras on the same SigmaStar platform are probable candidates, none of them tested. A camera sold
+Other 4K microscope cameras on the same SigmaStar platform are probable candidates, none of them tested. One, the
+XHU4003, has a SPI NAND flash, another kernel build and no USB network: its flash is dumped, but nothing runs on it yet
+([docs/HARDWARE.md](docs/HARDWARE.md)). A camera sold
 under another name may carry a different board, sensor or stock firmware version. The exact marks and the candidates:
 [docs/HARDWARE.md](docs/HARDWARE.md).
 
 ## Documentation
 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — how `microcamd` is built: its blocks, the pipeline model, the data paths.
-- [docs/HARDWARE.md](docs/HARDWARE.md) — the tested camera with its exact marks, and untested candidates.
+- [docs/HARDWARE.md](docs/HARDWARE.md) — the tested camera with its exact marks, the dumped XHU4003, and untested candidates.
 - [docs/INSTALL.md](docs/INSTALL.md) — dump your camera, check it, build, install, and back to stock, all over its USB
   cable; the stock camera's shell login is its known default, `root` / `ws123321`.
 - [docs/firmware/INDEX.md](docs/firmware/INDEX.md) — the specification of the camera's stock firmware, component by

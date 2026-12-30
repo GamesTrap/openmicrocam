@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Install OpenMicroCam on a YIZHAN 4K camera, or take it back to the stock firmware (docs/INSTALL.md).
 
-usage: install.py dump [OUTDIR] [--card | --serial [--reader DEV]]
+usage: install.py dump [OUTDIR] [--card [--nand] | --serial [--reader DEV]]
        install.py install [--dump DIR] [--microcamd FILE] [--menu FILE] [--no-reboot | --card]
        install.py uninstall [--dump DIR] [-n | --card]
        install.py access
@@ -12,7 +12,9 @@ usage: install.py dump [OUTDIR] [--card | --serial [--reader DEV]]
              and the kernel does not show it). --card: the whole flash by U-Boot into a file on a microSD card: the
              first run writes the card's files into work/card/dump, the camera fills FLASH.BIN there at power-on, the
              second run takes that FLASH.BIN back. --serial: the whole flash through U-Boot onto the SD card's raw
-             sectors (dump.sh): first without --reader, then with the card in the laptop's reader (--reader /dev/sdX)
+             sectors (dump.sh): first without --reader, then with the card in the laptop's reader (--reader /dev/sdX).
+             --card --nand: for a camera with a SPI NAND flash (the XHU4003): the same two runs, the 128 MiB read in
+             eight files N00.BIN…N07.BIN into work/card/dump-nand, joined into OUTDIR/nand.bin; the raw read is not unpacked
   install    check the dump, put the built files together with the camera's own stock files they depend on, upload them
              over the camera's USB network, run camera/install.sh there, reboot, wait for microcamd; the login stays.
              --card: the same files and installer into work/card/install for a microSD card instead (below)
@@ -222,6 +224,53 @@ def dump_card():
     return None
 
 
+NAND_CHUNKS = 8  # of FLASH_SIZE each: the 128 MiB chip of the XHU4003
+NAND_MAGIC = b'MSTARSEMIUSFDCIS'  # the SigmaStar SPI NAND's first bytes
+CARD_VERSION = b'mirror:1\r\nversion:W0000000000000\r\n'  # differs from the camera's: its stock script then reboots once
+
+
+def dump_card_nand(outdir):
+    """The first run: the card's files into work/card/dump-nand, 0. The second: the files the camera filled, joined into
+    outdir/nand.bin."""
+    d = os.path.join(CARD, 'dump-nand')
+    names = [f'N{i:02d}.BIN' for i in range(NAND_CHUNKS)]
+    if os.path.exists(os.path.join(d, names[0])):
+        parts = []
+        for n in names:
+            p = os.path.join(d, n)
+            data = open(p, 'rb').read() if os.path.exists(p) else b''
+            if len(data) != FLASH_SIZE or data.startswith(FLASH_PLACEHOLDER[:12]):
+                sys.exit(f'dump: {rel(p)} is not the camera\'s read. Copy the files of {rel(d)} into the card\'s root, power '
+                         f'the camera on with the card in, wait for the upgrade screen to finish and the camera to restart, '
+                         f'power it off, take the card out, copy the card\'s N00.BIN…N{NAND_CHUNKS - 1:02d}.BIN back into '
+                         f'{rel(d)}')
+            parts.append(data)
+        whole = b''.join(parts)
+        if not whole.startswith(NAND_MAGIC):
+            sys.exit(f'dump: the joined read does not start with the SPI NAND header {NAND_MAGIC.decode()}: not a read of '
+                     f'this flash')
+        os.makedirs(outdir, exist_ok=True)
+        out = os.path.join(outdir, 'nand.bin')
+        open(out, 'wb').write(whole)
+        say(f'{rel(out)}: {len(whole)} bytes, sha256 {hashlib.sha256(whole).hexdigest()}. The raw read of the flash; it is '
+            f'not unpacked or checked against a tested camera\'s parts')
+        return 0
+    lines = []
+    for i, n in enumerate(names):
+        lines += [f'nand read {CARD_ADDR} {i * FLASH_SIZE:#x} {FLASH_SIZE:#x}', f'fatwrite mmc 0 {CARD_ADDR} {n} {FLASH_SIZE:#x}']
+    d = card_folder('dump-nand', lines + CARD_INERT)
+    for n in names:  # U-Boot writes the flash over a file of that size: it must be there
+        with open(os.path.join(d, n), 'wb') as f:
+            f.write(FLASH_PLACEHOLDER + b'\xff' * (FLASH_SIZE - len(FLASH_PLACEHOLDER)))
+    open(os.path.join(d, 'sd_version.txt'), 'wb').write(CARD_VERSION)
+    say(f'in {rel(d)}: {CARD_TRIGGER}, {CARD_DONE}, sd_version.txt, {names[0]}…{names[-1]}. With them in the card\'s root '
+        f'the camera reads its flash into the N files at power-on, shows the upgrade screen, and restarts; then power it '
+        f'off and take the card out (its stock script restarts the camera at every boot while the card is in); copy the '
+        f'N files back into {rel(d)} and run this again')
+    print(f'copy {rel(d)} onto the card')
+    return 0
+
+
 def login_ok():
     try:
         return camlib.sh('true', 15, log=False)[0] == 0
@@ -382,9 +431,12 @@ def dump_network(path):
 
 def cmd_dump(a):
     nor = os.path.join(a.outdir, 'nor.bin')
-    if os.path.exists(nor):
-        sys.exit(f'dump: {rel(a.outdir)} already holds a dump ({rel(nor)}). A dump is taken only into a folder with no '
+    held = [n for n in (nor, os.path.join(a.outdir, 'nand.bin')) if os.path.exists(n)]
+    if held:
+        sys.exit(f'dump: {rel(a.outdir)} already holds a dump ({rel(held[0])}). A dump is taken only into a folder with no '
                  f'earlier dump in it: a precaution, so that firmware saved earlier is not overwritten.')
+    if a.nand:
+        return dump_card_nand(a.outdir)
     if a.card:
         nor = dump_card()
         if not nor:
@@ -556,6 +608,7 @@ def main():
     p = sub.add_parser('dump')
     p.add_argument('outdir', nargs='?', default=hostconf.get('MICROCAM_SYSROOT'))
     p.add_argument('--card', action='store_true', help='through U-Boot into FLASH.BIN on a microSD card (work/card/dump)')
+    p.add_argument('--nand', action='store_true', help='with --card: a camera with a SPI NAND flash (work/card/dump-nand)')
     p.add_argument('--serial', action='store_true', help='through U-Boot onto the SD card, over the serial console')
     p.add_argument('--reader', help='with --serial: the card\'s block device in the laptop\'s reader, for the second part')
     sub.add_parser('access')
@@ -572,6 +625,8 @@ def main():
     a = ap.parse_args()
     if a.cmd == 'dump' and a.reader and not a.serial:
         sys.exit('install: --reader belongs to the serial dump (--serial)')
+    if a.cmd == 'dump' and a.nand and not a.card:
+        sys.exit('install: --nand belongs to the card dump (--card)')
     if a.cmd == 'dump' and a.card and a.serial:
         sys.exit('install: --card and --serial are two ways of the dump: one of them')
     if getattr(a, 'card', False) and (getattr(a, 'no_reboot', False) or getattr(a, 'n', False)):

@@ -2,7 +2,9 @@
 
 OpenMicroCam is developed and tested on one camera: the **YIZHAN 4K** HDMI/USB microscope camera, built on the SigmaStar
 SSC8836 ("Mercury6") SoC with a GalaxyCore GC8613 image sensor. Every other camera on this platform is at best a
-candidate: none is tested, and the same firmware is not proven to run on any other label.
+candidate: none is tested, and the same firmware is not proven to run on any other label. One of them, the XHU4003, is
+dumped: [its flash and firmware](#a-dumped-camera-not-supported-yizhan-xhu4003) differ from this camera's in ways that
+decide what runs on it.
 
 ## The tested camera
 
@@ -63,6 +65,36 @@ What of the installation ([INSTALL.md](INSTALL.md)) has been tried on this camer
 | over the serial console: `install.py dump --serial`, `restore-region.sh` | yes: the full 16 MB in 17 s, CRC32 and sha256 equal to the first dump; `customer` erased, written and read back in 38 s |
 | with a microSD card in, the stock firmware on USB | a storage gadget only (`0525:a4a5`), no camera and no network |
 | over the serial console: `install.py access` | not yet |
+
+## A dumped camera, not supported: Yizhan XHU4003
+
+The flash of one XHU4003 was read on 2026-12-30 [R]; nothing of OpenMicroCam has run on it. The model name is the owner's
+[S owner]; its marks are the tested camera's platform (SigmaStar «Mercury6», `0ac8:3420`, the same MI build) and, by the version string and the upgrade file name, the same vendor application family [I].
+
+| mark | value |
+|---|---|
+| USB, no card | `0ac8:3420`, «Linux Foundation» / «Webcam gadget», **UVC only**: two interface groups, control and streaming, no network interface, so there is no telnet and `install.py dump` over USB cannot run [R `lsusb -v`] |
+| USB, card in | a storage gadget `0525:a4a5`, as on the tested camera [R] |
+| application version | `W1141522601041` — shown in the camera's menu under system information [S owner] and stored in the dump [R]; the same form as the tested camera's `W11861322604301` |
+| flash | **SPI NAND**, 128 MiB, not NOR: the SigmaStar NAND header `MSTARSEMIUSFDCIS` at offset 0, ID bytes `C2 12` [R]; a Macronix part [I]; 128 MiB because reads past it returned the last buffer again and the UBI blocks run to 0x7fe0000 [R] |
+| partitions | `mtdparts=nand0:768k@0x140000(IPL0),384k(IPL_CUST0),384k(IPL_CUST1),640k(UBOOT0),640k(UBOOT1),256k(ENV0),5m(KERNEL),5m(RECOVERY),5504k(rootfs),1280k(MISC),-(ubi0)` [R, U-Boot's environment in the dump]; `ubi0` starts at 0x14e0000 and holds the volumes `miservice`, `customer`, `config`, `data` [R]; the tested camera has six NOR partitions |
+| boot | `bootcmd` tries `KERNEL` first and `RECOVERY` second, each with `rootfs`, by `nand read.e` and `bootm`; the root file system is a RAM disk (`rootfstype=ramfs initrd=…`) with UBI as `ubi0` [R] |
+| kernel | Linux 4.9.227 `#99 SMP PREEMPT Thu Aug 14 14:56:12 CST 2025`, gcc 9.1.0; release tag `MVX4##M6##gca234ac8cKL_LX409##[BR:master]` [R]; the tested camera's is `#44` of 2026-03-05, tag `…gc8e0e527dKL_LX409##[BR:WS_H1605_NOR_8836_IMX662]` |
+| IPL, U-Boot | `MVX4##m6##g14a884dIPL_###########XVM`, `MVX4##M6##gca234acCM_UBT1501#XVM` [R]; the tested camera's IPL is `…ga0090c8IPL…` |
+| MI media stack | `project_commit.7251436 sdk_commit.80327e1` [R] — the build the tested camera has; `project_commit.aa6e4b0` also appears in the dump [R] |
+| sensor | not identified. The dump holds the driver names `gc8613`, `imx415`, `imx307`, `imx678` [R]; which one this camera uses is not known [I] |
+| serial console | not looked at |
+
+What reads this flash: `nand read` in U-Boot works, `sf probe` / `sf read` leave the memory as it was [R]. The card route
+(`install.py dump --card --nand`, [INSTALL.md](INSTALL.md)) needs a file `sd_version.txt` on the card: with the card script
+alone (two cards, one of 59.5 GB) U-Boot did not run it; with `sd_version.txt` holding a version unlike the camera's it did,
+after one restart [R]. That the file is needed is also what an owner of another camera with a closed network reported [S].
+The camera's environment held `sdautoupgrade=2` and `ota_upgrade_status=2` after these runs [R]; that our runs set them is
+an inference [I].
+
+What differs from the tested camera and so blocks the installation as it is: the flash type and layout (the installer, the
+unpacker and `checkparts.py` read NOR), the kernel build (our modules are built against the tested camera's), and the
+unidentified sensor.
 
 ## Candidates — not tested
 
