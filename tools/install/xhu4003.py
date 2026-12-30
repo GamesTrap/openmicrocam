@@ -30,6 +30,7 @@ CARD_DIR = 'MICROCAM'
 VER_SIZE = 0x200                           # sd_version.txt and VEROK.TXT: one size, U-Boot writes over it in place
 # the files of the firmware the patch and the hook were made for (md5, as the camera's busybox has it)
 BUILT_MCD = {'microcamd': ('target', 'armv7-unknown-linux-gnueabihf', 'release', 'microcamd'),
+             'microcam-menu': ('target', 'armv7-unknown-linux-gnueabihf', 'release', 'microcam-menu'),
              'microcam_sys.ko': ('stage',), 'microcam_canvas.ko': ('stage',), 'drv_ms_cus_imx415_MIPI.ko': ('stage',),
              'g_webcam.ko': ('stage', 'g_webcam-xhu4003.ko')}
 MCD = ['start.sh', 'config.toml', 'policy.toml']

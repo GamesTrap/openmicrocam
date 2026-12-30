@@ -62,6 +62,19 @@ echo "microcam: $(up) s: gadget, modules and sensor driver in place"
     fi
   done ) &
 
+# the OSD menu, a client of microcamd's socket (it waits for it), started again whenever it ends: it ends itself when its loop
+# hangs or microcamd speaks another protocol; the pause doubles up to 30 s while it keeps ending at once, and is back to 1 s
+# after a run of a minute. Copied to RAM to be run: the flash copy needs no executable bit.
+if cp $M/microcam-menu $L/microcam-menu && chmod +x $L/microcam-menu; then
+  ( P=1; while :; do
+      T=$(up); echo "menu start at $T s" >> /tmp/microcam-menu.log
+      $L/microcam-menu /tmp/microcam.sock >> /tmp/microcam-menu.log 2>&1
+      echo "menu ended: $?" >> /tmp/microcam-menu.log
+      [ $(( $(up) - T )) -ge 60 ] && P=1
+      sleep $P; [ $P -lt 30 ] && P=$((P * 2)); [ $P -gt 30 ] && P=30
+    done ) </dev/null >/dev/null 2>&1 &
+fi
+
 quick=0
 while true; do
   t0=$(up)

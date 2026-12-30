@@ -163,7 +163,7 @@ kmods/g_webcam/build.sh --xhu4003
 tools/install/xhu4003.py
 ```
 
-Tried on one XHU4003: it starts, shows the picture on HDMI and delivers 4K and 1080p over USB with the network up, and the USB disk of the card is not offered (the controller has no endpoint left for it next to the network and the video). Its OSD button does nothing yet: the camera's only input device is the IR receiver. The camera starts the vendor app instead, and the network stays, when `microcamd` fails three
+Tried on one XHU4003: it starts, shows the picture on HDMI and delivers 4K and 1080p over USB with the network up, and the USB disk of the card is not offered (the controller has no endpoint left for it next to the network and the video). The camera's five buttons work: they are read from the SoC's ADC (`/sys/devices/virtual/mstar/sar/value`), mapped to up, down, right (ok), menu and AE, and on/off is Left; the OSD menu program runs beside `microcamd`. The camera starts the vendor app instead, and the network stays, when `microcamd` fails three
 times in a row; a file `MICROCAM-STOCK` on a card does that for one boot.
 
 A card in the camera at boot puts its USB port in disk mode (the camera then shows the card as a USB disk, with no network),
