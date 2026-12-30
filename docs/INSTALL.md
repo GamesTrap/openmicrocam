@@ -116,7 +116,8 @@ XHU4003 only.
 
 The XHU4003's stock firmware has no USB network: its USB gadget has no RNDIS function, so the camera is a webcam and
 nothing more. This card puts our gadget in place of it, with telnet; the camera's own application keeps running. Nothing
-of the camera's boot chain is written. Not yet run on a camera.
+of the camera's boot chain is written. Tried on one XHU4003: the card installed, and the camera then showed a USB network
+and answered telnet with the stock login. The video of the vendor app through our gadget has not been checked.
 
 1. Unpack the saved firmware. It needs `lzop`, `cpio` and `ubi_reader`.
 
@@ -164,7 +165,9 @@ tools/install/xhu4003.py
 Not yet run on a camera. The camera starts the vendor app instead, and the network stays, when `microcamd` fails three
 times in a row; a file `MICROCAM-STOCK` on a card does that for one boot.
 
-The camera checks its network 100 s after it starts; three boots in a row without it set the camera back to its stock
+A card in the camera at boot puts its USB port in disk mode (the camera then shows the card as a USB disk, with no network),
+so test the network without a card. The camera checks its network 100 s after it starts and, when it is missing, writes what
+it saw to `MICROCAM/diag.txt` on a card that is in; three boots in a row without it set the camera back to its stock
 behaviour. A file `MICROCAM-STOCK` in the root of a card does the same for one boot.
 
 **Install OpenMicroCam**
